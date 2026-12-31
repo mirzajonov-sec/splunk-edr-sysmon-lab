@@ -29,6 +29,8 @@ Get-Service Sysmon*
 Get-WinEvent -LogName "Microsoft-Windows-Sysmon/Operational" -MaxEvents 5
 ```
 
+![sysmon install forwarder restart](screenshots/01-sysmon-install-forwarder-restart.png)
+
 ### 2. Universal Forwarder configuration
 
 The forwarder's `inputs.conf` was configured to collect five distinct Windows log channels, each routed to the `wineventlog` index:
@@ -58,6 +60,8 @@ renderXml = false
 
 **Note:** because `renderXml = false`, Splunk assigns the sourcetype as `WinEventLog:Microsoft-Windows-Sysmon/Operational` rather than the `XmlWinEventLog:...` prefix — an important detail for writing correct SPL queries later.
 
+![inputs conf sysmon config](screenshots/02-inputs-conf-sysmon-config.png)
+
 ### 3. End-to-end verification
 
 A baseline search confirmed all five log sources were flowing correctly:
@@ -67,6 +71,8 @@ index="wineventlog" host="winserver" | stats count by sourcetype
 ```
 
 Result: 9,854 events across `WinEventLog:Application`, `WinEventLog:Directory Service`, `WinEventLog:Microsoft-Windows-Sysmon/Operational`, `WinEventLog:Security`, and `WinEventLog:System`.
+
+![splunk sysmon events confirmed](screenshots/07-splunk-sysmon-events-confirmed.png)
 
 ## Attack Simulations
 
@@ -96,6 +102,12 @@ IntegrityLevel: High
 Hashes: SHA256=DE96A6E699443353...
 ```
 
+![attack encoded powershell](screenshots/03-attack-encoded-powershell.png)
+
+![detection encoded powershell](screenshots/08-detection-encoded-powershell.png)
+
+![detection encoded powershell detail](screenshots/09-detection-encoded-powershell-detail.png)
+
 ### Attack #2 — Certutil LOLBin Abuse (T1105 / T1140)
 
 `certutil.exe` is a legitimate Windows certificate utility frequently abused by attackers to download or decode payloads — a classic "Living Off the Land Binary" (LOLBin) technique.
@@ -119,6 +131,12 @@ ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
 TaskCategory: Process Create (rule: ProcessCreate)
 ```
 
+![attack certutil lolbin](screenshots/04-attack-certutil-lolbin.png)
+
+![detection certutil lolbin](screenshots/10-detection-certutil-lolbin.png)
+
+![detection certutil lolbin detail](screenshots/11-detection-certutil-lolbin-detail.png)
+
 ### Attack #3 — Suspicious Parent-Child Process Chain (T1059.001)
 
 A `cmd.exe → powershell.exe` chain is a common signature of phishing payloads (e.g., a malicious document or script launching PowerShell via cmd as an intermediary).
@@ -141,6 +159,16 @@ ParentImage: C:\Windows\System32\cmd.exe
 ParentCommandLine: "C:\Windows\system32\cmd.exe" /c "powershell.exe -NoProfile -Command Write-Host 'test from cmd child'"
 CommandLine: powershell.exe  -NoProfile -Command Write-Host 'test from cmd child'
 ```
+
+![attack cmd powershell hidden](screenshots/05-attack-cmd-powershell-hidden.png)
+
+![attack parent child cmd](screenshots/06-attack-parent-child-cmd.png)
+
+![detection parent child](screenshots/12-detection-parent-child.png)
+
+![detection parent child detail](screenshots/13-detection-parent-child-detail.png)
+
+![detection parent child cmd child](screenshots/14-detection-parent-child-cmd-child.png)
 
 ## Conclusion
 
